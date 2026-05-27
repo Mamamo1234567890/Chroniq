@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chroniq</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f1a;
+    --surface: #131627;
+    --surface2: #1a1e33;
+    --border: rgba(255,255,255,0.07);
+    --accent: #4f8ef7;
+    --accent2: #7b5cf5;
+    --green: #34d399;
+    --orange: #fb923c;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --mono: 'Space Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    height: 60px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .live-clock {
+    font-family: var(--mono);
+    font-size: 1.1rem;
+    color: var(--accent);
+    letter-spacing: 2px;
+  }
+  .live-date {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  /* ── TABS ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    padding: 0 2rem;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .tab {
+    padding: 0.85rem 1.5rem;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--muted);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    user-select: none;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+  .tab-badge {
+    background: var(--surface2);
+    color: var(--muted);
+    border-radius: 20px;
+    padding: 1px 7px;
+    font-size: 0.72rem;
+    font-family: var(--mono);
+  }
+  .tab.active .tab-badge { background: rgba(79,142,247,0.15); color: var(--accent); }
+
+  /* ── LAYOUT ── */
+  .app-body {
+    display: flex;
+    flex: 1;
+    height: calc(100vh - 109px);
+  }
+
+  .panel {
+    display: none;
+    flex: 1;
+    overflow: hidden;
+  }
+  .panel.active {
+    display: flex;
+  }
+
+  /* ── FORM SIDEBAR ── */
+  .form-col {
+    width: 300px;
+    min-width: 300px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+  }
+  .form-col h3 {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .field { display: flex; flex-direction: column; gap: 0.4rem; }
+  .field label {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .field input, .field select {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.6rem 0.85rem;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+  }
+  .field select option { background: var(--surface2); }
+
+  .btn {
+    padding: 0.7rem 1.2rem;
+    border-radius: 8px;
+    border: none;
+    font-family: var(--sans);
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    width: 100%;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: white;
+  }
+  .btn-primary:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-sm {
+    width: auto;
+    padding: 0.35rem 0.75rem;
+    font-size: 0.78rem;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    font-family: var(--sans);
+    font-weight: 600;
+    transition: all 0.2s;
+  }
+  .btn-danger { background: rgba(248,113,113,0.15); color: var(--red); }
+  .btn-danger:hover { background: rgba(248,113,113,0.25); }
+  .btn-success { background: rgba(52,211,153,0.15); color: var(--green); }
+  .btn-success:hover { background: rgba(52,211,153,0.25); }
+  .btn-orange { background: rgba(251,146,60,0.15); color: var(--orange); }
+  .btn-orange:hover { background: rgba(251,146,60,0.25); }
+  .btn-muted { background: var(--surface2); color: var(--muted); }
+  .btn-muted:hover { color: var(--text); }
+
+  /* ── MAIN LIST AREA ── */
+  .list-col {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .empty-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    color: var(--muted);
+  }
+  .empty-icon { font-size: 2.5rem; opacity: 0.4; }
+  .empty-state p { font-size: 0.88rem; }
+
+  /* ── ALARM CARDS ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.2rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    animation: slideIn 0.25s ease;
+    transition: border-color 0.2s;
+  }
+  .card:hover { border-color: rgba(255,255,255,0.14); }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    flex-shrink: 0;
+  }
+  .icon-alarm { background: rgba(79,142,247,0.15); }
+  .icon-tz { background: rgba(123,92,245,0.15); }
+  .icon-sw { background: rgba(52,211,153,0.15); }
+
+  .card-body { flex: 1; min-width: 0; }
+  .card-title {
+    font-weight: 600;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .card-sub {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: var(--mono);
+  }
+  .card-actions { display: flex; gap: 0.5rem; align-items: center; flex-shrink: 0; }
+
+  .toggle {
+    width: 36px;
+    height: 20px;
+    background: var(--surface2);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: 1px solid var(--border);
+  }
+  .toggle.on { background: var(--accent); border-color: var(--accent); }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    background: white;
+    border-radius: 50%;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.2s;
+  }
+  .toggle.on::after { transform: translateX(16px); }
+
+  /* ── ALARM TIME ── */
+  .alarm-time {
+    font-family: var(--mono);
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: var(--accent);
+    flex-shrink: 0;
+    min-width: 80px;
+    text-align: right;
+  }
+  .alarm-time.inactive { color: var(--muted); }
+
+  /* ── TIME ZONE ── */
+  .tz-time {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--accent2);
+    flex-shrink: 0;
+    min-width: 90px;
+    text-align: right;
+  }
+  .gmt-badge {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 20px;
+    background: rgba(123,92,245,0.15);
+    color: var(--accent2);
+    font-family: var(--mono);
+  }
+
+  /* ── STOPWATCH ── */
+  .sw-display {
+    font-family: var(--mono);
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--green);
+    min-width: 110px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+  .sw-display.stopped { color: var(--muted); }
+
+  /* ── NOTIFICATION TOAST ── */
+  #toast-container {
+    position: fixed;
+    bottom: 1.5rem;
+    right: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    z-index: 9999;
+  }
+  .toast {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    font-size: 0.85rem;
+    animation: toastIn 0.3s ease;
+    max-width: 280px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+  }
+  .toast.alarm-ring { border-left-color: var(--red); }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+
+  /* ── ALARM RING PULSE ── */
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(248,113,113,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(248,113,113,0); }
+  }
+  .ringing { animation: pulse 1s infinite; border-color: var(--red) !important; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <span class="logo">Chroniq</span>
+  <div style="text-align:center">
+    <div class="live-clock" id="live-clock">--:--:--</div>
+    <div class="live-date" id="live-date">Loading...</div>
+  </div>
+  <span style="font-size:0.8rem;color:var(--muted)">v1.0</span>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <div class="tab active" data-tab="alarms" onclick="switchTab('alarms')">
+    ⏰ Alarms <span class="tab-badge" id="badge-alarms">0</span>
+  </div>
+  <div class="tab" data-tab="timezones" onclick="switchTab('timezones')">
+    🌍 Time Zones <span class="tab-badge" id="badge-timezones">0</span>
+  </div>
+  <div class="tab" data-tab="stopwatches" onclick="switchTab('stopwatches')">
+    ⏱ Stopwatches <span class="tab-badge" id="badge-stopwatches">0</span>
+  </div>
+</div>
+
+<!-- APP BODY -->
+<div class="app-body">
+
+  <!-- ══ ALARMS PANEL ══ -->
+  <div class="panel active" id="panel-alarms">
+    <div class="form-col">
+      <h3>New Alarm</h3>
+      <div class="field">
+        <label>Time</label>
+        <input type="time" id="al-time">
+      </div>
+      <div class="field">
+        <label>Label</label>
+        <input type="text" id="al-label" placeholder="e.g. Wake up">
+      </div>
+      <div class="field">
+        <label>Repeat</label>
+        <select id="al-repeat">
+          <option value="none">No repeat</option>
+          <option value="daily">Daily</option>
+          <option value="2h">Every 2 hours</option>
+          <option value="6h">Every 6 hours</option>
+          <option value="12h">Every 12 hours</option>
+        </select>
+      </div>
+      <button class="btn btn-primary" onclick="addAlarm()">Add Alarm</button>
+    </div>
+    <div class="list-col" id="alarm-list">
+      <div class="empty-state" id="alarm-empty">
+        <div class="empty-icon">⏰</div>
+        <p>No alarms yet. Create one!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TIME ZONES PANEL ══ -->
+  <div class="panel" id="panel-timezones">
+    <div class="form-col">
+      <h3>New Time Zone</h3>
+      <div class="field">
+        <label>City / Label</label>
+        <input type="text" id="tz-city" placeholder="e.g. Manila">
+      </div>
+      <div class="field">
+        <label>GMT Offset (hours)</label>
+        <input type="number" id="tz-offset" placeholder="e.g. 8" min="-12" max="14" step="0.5">
+      </div>
+      <button class="btn btn-primary" onclick="addTimeZone()">Add Time Zone</button>
+      <div style="border-top:1px solid var(--border);padding-top:1rem;">
+        <p style="font-size:0.78rem;color:var(--muted);line-height:1.6">
+          Quick add:<br>
+          <span style="display:flex;flex-wrap:wrap;gap:0.4rem;margin-top:0.5rem">
+            <button class="btn-sm btn-muted" onclick="quickTZ('Manila',8)">Manila</button>
+            <button class="btn-sm btn-muted" onclick="quickTZ('Tokyo',9)">Tokyo</button>
+            <button class="btn-sm btn-muted" onclick="quickTZ('London',0)">London</button>
+            <button class="btn-sm btn-muted" onclick="quickTZ('New York',-5)">New York</button>
+            <button class="btn-sm btn-muted" onclick="quickTZ('Dubai',4)">Dubai</button>
+            <button class="btn-sm btn-muted" onclick="quickTZ('Sydney',10)">Sydney</button>
+          </span>
+        </p>
+      </div>
+    </div>
+    <div class="list-col" id="tz-list">
+      <div class="empty-state" id="tz-empty">
+        <div class="empty-icon">🌍</div>
+        <p>No time zones added yet.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ STOPWATCHES PANEL ══ -->
+  <div class="panel" id="panel-stopwatches">
+    <div class="form-col">
+      <h3>New Stopwatch</h3>
+      <div class="field">
+        <label>Label</label>
+        <input type="text" id="sw-label" placeholder="e.g. Study session">
+      </div>
+      <button class="btn btn-primary" onclick="addStopwatch()">Create Stopwatch</button>
+    </div>
+    <div class="list-col" id="sw-list">
+      <div class="empty-state" id="sw-empty">
+        <div class="empty-icon">⏱</div>
+        <p>No stopwatches yet.</p>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────
+const alarms = [];
+const timezones = [];
+const stopwatches = [];
+
+// ─── LIVE CLOCK ──────────────────────────────────────────────────
+function updateClock() {
+  const now = new Date();
+  const t = now.toLocaleTimeString('en-US', { hour12: false });
+  const d = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' });
+  document.getElementById('live-clock').textContent = t;
+  document.getElementById('live-date').textContent = d;
+  checkAlarms(now);
+  updateTZDisplays(now);
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── TABS ─────────────────────────────────────────────────────────
+function switchTab(name) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.querySelector(`[data-tab="${name}"]`).classList.add('active');
+}
+
+// ─── TOAST ────────────────────────────────────────────────────────
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.textContent = msg;
+  document.getElementById('toast-container').appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ─── BADGE UPDATE ─────────────────────────────────────────────────
+function updateBadge(tab, arr) {
+  document.getElementById('badge-' + tab).textContent = arr.length;
+}
+
+// ─── ALARMS ───────────────────────────────────────────────────────
+const ringSet = new Set(); // track rung alarms to avoid repeating every second
+
+function addAlarm() {
+  const time = document.getElementById('al-time').value;
+  const label = document.getElementById('al-label').value.trim() || 'Alarm';
+  const repeat = document.getElementById('al-repeat').value;
+  if (!time) { toast('Please set a time first.'); return; }
+
+  const alarm = { id: Date.now(), time, label, repeat, enabled: true };
+  alarms.push(alarm);
+  renderAlarms();
+  updateBadge('alarms', alarms);
+  document.getElementById('al-label').value = '';
+  toast(`Alarm "${label}" set for ${formatTime12(time)}`);
+}
+
+function formatTime12(time24) {
+  const [h, m] = time24.split(':').map(Number);
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  const h12 = h % 12 || 12;
+  return `${h12}:${m.toString().padStart(2,'0')} ${ampm}`;
+}
+
+function repeatLabel(r) {
+  const map = { none: 'Once', daily: 'Daily', '2h': 'Every 2h', '6h': 'Every 6h', '12h': 'Every 12h' };
+  return map[r] || r;
+}
+
+function checkAlarms(now) {
+  const hh = now.getHours().toString().padStart(2,'0');
+  const mm = now.getMinutes().toString().padStart(2,'0');
+  const ss = now.getSeconds();
+  const currentHHMM = `${hh}:${mm}`;
+
+  alarms.forEach(alarm => {
+    if (!alarm.enabled) return;
+    const key = alarm.id + '-' + currentHHMM;
+    if (alarm.time === currentHHMM && ss === 0 && !ringSet.has(key)) {
+      ringSet.add(key);
+      toast(`🔔 Alarm: ${alarm.label} — ${formatTime12(alarm.time)}`, 'alarm-ring');
+      // Play a beep using Web Audio API
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [0, 0.2, 0.4].forEach(delay => {
+          const o = ctx.createOscillator();
+          const g = ctx.createGain();
+          o.connect(g); g.connect(ctx.destination);
+          o.frequency.value = 880;
+          o.type = 'sine';
+          g.gain.setValueAtTime(0.3, ctx.currentTime + delay);
+          g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.3);
+          o.start(ctx.currentTime + delay);
+          o.stop(ctx.currentTime + delay + 0.3);
+        });
+      } catch(e) {}
+      // Pulse the card
+      const card = document.getElementById('alarm-card-' + alarm.id);
+      if (card) {
+        card.classList.add('ringing');
+        setTimeout(() => card.classList.remove('ringing'), 5000);
+      }
+    }
+  });
+}
+
+function toggleAlarm(id) {
+  const alarm = alarms.find(a => a.id === id);
+  if (alarm) { alarm.enabled = !alarm.enabled; renderAlarms(); }
+}
+
+function removeAlarm(id) {
+  const idx = alarms.findIndex(a => a.id === id);
+  if (idx !== -1) { alarms.splice(idx, 1); renderAlarms(); updateBadge('alarms', alarms); }
+}
+
+function renderAlarms() {
+  const list = document.getElementById('alarm-list');
+  const empty = document.getElementById('alarm-empty');
+  // Clear old cards (keep empty state)
+  list.querySelectorAll('.card').forEach(c => c.remove());
+  empty.style.display = alarms.length ? 'none' : 'flex';
+  alarms.forEach(alarm => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'alarm-card-' + alarm.id;
+    card.innerHTML = `
+      <div class="card-icon icon-alarm">⏰</div>
+      <div class="card-body">
+        <div class="card-title">${alarm.label}</div>
+        <div class="card-sub">${repeatLabel(alarm.repeat)}</div>
+      </div>
+      <div class="alarm-time ${alarm.enabled ? '' : 'inactive'}">${formatTime12(alarm.time)}</div>
+      <div class="card-actions">
+        <div class="toggle ${alarm.enabled ? 'on' : ''}" onclick="toggleAlarm(${alarm.id})"></div>
+        <button class="btn-sm btn-danger" onclick="removeAlarm(${alarm.id})">✕</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// ─── TIME ZONES ───────────────────────────────────────────────────
+function addTimeZone(city, offset) {
+  city  = city  ?? document.getElementById('tz-city').value.trim();
+  offset = offset ?? parseFloat(document.getElementById('tz-offset').value);
+  if (!city) { toast('Please enter a city name.'); return; }
+  if (isNaN(offset)) { toast('Please enter a valid GMT offset.'); return; }
+  const tz = { id: Date.now(), city, offset };
+  timezones.push(tz);
+  renderTZ();
+  updateBadge('timezones', timezones);
+  document.getElementById('tz-city').value = '';
+  document.getElementById('tz-offset').value = '';
+  toast(`Added: ${city} (GMT${offset >= 0 ? '+' : ''}${offset})`);
+}
+
+function quickTZ(city, offset) {
+  addTimeZone(city, offset);
+}
+
+function removeTZ(id) {
+  const idx = timezones.findIndex(t => t.id === id);
+  if (idx !== -1) { timezones.splice(idx, 1); renderTZ(); updateBadge('timezones', timezones); }
+}
+
+function tzTime(offset) {
+  const now = new Date();
+  const utc = now.getTime() + (now.getTimezoneOffset() * 60000);
+  const local = new Date(utc + (3600000 * offset));
+  return local.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+}
+
+function updateTZDisplays(now) {
+  timezones.forEach(tz => {
+    const el = document.getElementById('tz-time-' + tz.id);
+    if (el) el.textContent = tzTime(tz.offset);
+  });
+}
+
+function renderTZ() {
+  const list = document.getElementById('tz-list');
+  const empty = document.getElementById('tz-empty');
+  list.querySelectorAll('.card').forEach(c => c.remove());
+  empty.style.display = timezones.length ? 'none' : 'flex';
+  timezones.forEach(tz => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-icon icon-tz">🌍</div>
+      <div class="card-body">
+        <div class="card-title">${tz.city}</div>
+        <div class="card-sub"><span class="gmt-badge">GMT${tz.offset >= 0 ? '+' : ''}${tz.offset}</span></div>
+      </div>
+      <div class="tz-time" id="tz-time-${tz.id}">${tzTime(tz.offset)}</div>
+      <div class="card-actions">
+        <button class="btn-sm btn-danger" onclick="removeTZ(${tz.id})">✕</button>
+      </div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+// ─── STOPWATCHES ──────────────────────────────────────────────────
+function addStopwatch() {
+  const label = document.getElementById('sw-label').value.trim() || 'Stopwatch';
+  const sw = { id: Date.now(), label, running: false, elapsed: 0, startedAt: null, interval: null };
+  stopwatches.push(sw);
+  renderStopwatches();
+  updateBadge('stopwatches', stopwatches);
+  document.getElementById('sw-label').value = '';
+}
+
+function toggleSW(id) {
+  const sw = stopwatches.find(s => s.id === id);
+  if (!sw) return;
+  if (sw.running) {
+    clearInterval(sw.interval);
+    sw.elapsed += Date.now() - sw.startedAt;
+    sw.running = false;
+  } else {
+    sw.startedAt = Date.now();
+    sw.running = true;
+    sw.interval = setInterval(() => {
+      const el = document.getElementById('sw-display-' + sw.id);
+      if (el) el.textContent = formatElapsed(sw.elapsed + (Date.now() - sw.startedAt));
+    }, 100);
+  }
+  renderStopwatches();
+}
+
+function resetSW(id) {
+  const sw = stopwatches.find(s => s.id === id);
+  if (!sw) return;
+  clearInterval(sw.interval);
+  sw.elapsed = 0;
+  sw.running = false;
+  sw.startedAt = null;
+  renderStopwatches();
+}
+
+function removeSW(id) {
+  const idx = stopwatches.findIndex(s => s.id === id);
+  if (idx !== -1) {
+    clearInterval(stopwatches[idx].interval);
+    stopwatches.splice(idx, 1);
+    renderStopwatches();
+    updateBadge('stopwatches', stopwatches);
+  }
+}
+
+function formatElapsed(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const cs = Math.floor((ms % 1000) / 10);
+  if (h > 0) return `${h}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+  return `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}.${cs.toString().padStart(2,'0')}`;
+}
+
+function renderStopwatches() {
+  const list = document.getElementById('sw-list');
+  const empty = document.getElementById('sw-empty');
+  list.querySelectorAll('.card').forEach(c => c.remove());
+  empty.style.display = stopwatches.length ? 'none' : 'flex';
+  stopwatches.forEach(sw => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const elapsed = sw.running ? sw.elapsed + (Date.now() - sw.startedAt) : sw.elapsed;
+    card.innerHTML = `
+      <div class="card-icon icon-sw">⏱</div>
+      <div class="card-body">
+        <div class="card-title">${sw.label}</div>
+        <div class="card-sub">${sw.running ? '● Running' : (sw.elapsed > 0 ? 'Paused' : 'Ready')}</div>
+      </div>
+      <div class="sw-display ${sw.running ? '' : 'stopped'}" id="sw-display-${sw.id}">${formatElapsed(elapsed)}</div>
+      <div class="card-actions">
+        <button class="btn-sm ${sw.running ? 'btn-orange' : 'btn-success'}" onclick="toggleSW(${sw.id})">
+          ${sw.running ? '⏸ Pause' : '▶ Start'}
+        </button>
+        <button class="btn-sm btn-muted" onclick="resetSW(${sw.id})">↺</button>
+        <button class="btn-sm btn-danger" onclick="removeSW(${sw.id})">✕</button>
+      </div>
+    `;
+    list.appendChild(card);
+    // Restart live ticking if running
+    if (sw.running) {
+      clearInterval(sw.interval);
+      sw.interval = setInterval(() => {
+        const el = document.getElementById('sw-display-' + sw.id);
+        if (el) el.textContent = formatElapsed(sw.elapsed + (Date.now() - sw.startedAt));
+      }, 100);
+    }
+  });
+}
+</script>
+</body>
+</html>
